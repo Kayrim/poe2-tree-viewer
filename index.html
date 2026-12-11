@@ -100,7 +100,7 @@ aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(
   </main>
 </div>
 
-<script src="data/index.js?v=mxi9of2l"></script>
+<script src="data/index.js?v=mxiv49m6"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -161,6 +161,7 @@ function prepare(raw) {
     const a = (angles[n.orbit] || [0])[n.orbitIndex] ?? 0;
     const r = radii[n.orbit] || 0;
     const node = { ...n, id: +id, x: g.x + Math.sin(a) * r, y: g.y - Math.cos(a) * r, angle: a, gx: g.x, gy: g.y, adj: new Set() };
+    node.base = { name: node.name, stats: node.stats };
     node.text = ((node.name || '') + '\n' + (node.stats || []).join('\n')).toLowerCase();
     nodes.set(+id, node);
   }
@@ -176,7 +177,7 @@ function prepare(raw) {
     }
   }
   // classes
-  const classes = (raw.classes || []).map(c => ({ name: c.name, ascendancies: (c.ascendancies || []).map(a => a.name || a.id) }));
+  const classes = (raw.classes || []).map(c => ({ name: c.name, ascendancies: (c.ascendancies || []).map(a => a.name || a.id), overrides: c.overrides || null }));
   const starts = new Map();
   for (const n of nodes.values()) for (const c of n.classesStart || []) starts.set(c, n.id);
   const ascStarts = new Map();
@@ -606,11 +607,21 @@ function save() {
   history.replaceState(null, '', '#' + h);
   store.set('ptv-state', h.toString());
 }
+// class-specific node swaps: e.g. the Shadow and Monk share a start but get different nodes there
+function applyClassOverrides() {
+  if (!T) return;
+  const ov = T.classes.find(c => c.name === cls)?.overrides || {};
+  for (const n of T.nodes.values()) {
+    const o = ov[n.id];
+    n.name = o ? o.name : n.base.name; n.stats = o ? o.stats : n.base.stats;
+    n.text = ((n.name || '') + '\n' + (n.stats || []).join('\n')).toLowerCase();
+  }
+}
 function fillClassSel() {
   const cs = $('classSel'); cs.innerHTML = '<option value="">Class…</option>';
   for (const c of T.classes) cs.add(new Option(c.name, c.name));
   cs.value = cls && T.classes.some(c => c.name === cls) ? cls : '';
-  cls = cs.value || null; fillAscSel();
+  cls = cs.value || null; fillAscSel(); applyClassOverrides();
 }
 function fillAscSel() {
   const as = $('ascSel'); as.innerHTML = '<option value="">Ascendancy…</option>';
@@ -619,7 +630,7 @@ function fillAscSel() {
   as.value = asc && c?.ascendancies.includes(asc) ? asc : '';
   asc = as.value || null;
 }
-$('classSel').onchange = () => { $('toast').hidden = true; cls = $('classSel').value || null; asc = null; fillAscSel(); resetAlloc(); save(); refreshSide();
+$('classSel').onchange = () => { $('toast').hidden = true; cls = $('classSel').value || null; asc = null; fillAscSel(); applyClassOverrides(); runSearch(); resetAlloc(); save(); refreshSide();
   const s = startId() && T.nodes.get(startId()); if (s) { view.x = s.x; view.y = s.y; view.s = Math.max(view.s, 0.08); } draw(); };
 $('ascSel').onchange = () => {
   [...alloc].forEach(id => { if (T.nodes.get(id).ascendancyName) alloc.delete(id); });
