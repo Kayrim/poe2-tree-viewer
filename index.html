@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE 2 Passive Tree</title>
+<meta name="description" content="Path of Exile 2 passive tree planner: plan a build, then share it with a link.">
+<meta property="og:title" content="PoE 2 Passive Tree">
+<meta property="og:description" content="Plan a Path of Exile 2 passive tree build and share it with a link.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230f1317' stroke='%23e0b45c' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e0b45c'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0f1317; --panel:#171c21; --panel2:#1e252b; --line:#2c343b; --text:#e6e2d6; --muted:#9aa3a8;
+  --gold:#e0b45c; --gold-dim:#7b6334; --edge:#3a434b; --cyan:#5cc8e0; --green:#6fd07a; --amber:#e8a13a; --red:#e06c5c;
+  --asc:#b48ae0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0 8px 0 0;font-weight:600;color:var(--gold)}
+label.f{display:flex;align-items:center;gap:6px;color:var(--muted)}
+select,input[type=search],button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
+button{cursor:pointer} button:hover,select:hover{border-color:var(--gold-dim)}
+input[type=search]{width:220px}
+.layout{flex:1;display:flex;min-height:0}
+main{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+aside{position:absolute;top:10px;right:10px;width:300px;max-height:calc(100% - 20px);overflow:auto;background:#171c21f2;border:1px solid var(--line);border-radius:8px;padding:10px 12px;z-index:4;box-shadow:0 4px 18px #0007}
+aside .bar{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+aside .bar b{color:var(--gold);font-size:16px}
+aside .bar .sp{flex:1}
+aside .bar .chev{color:var(--muted);font-size:12px}
+aside.min{width:auto;padding:6px 10px}
+aside.min .body{display:none}
+aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+.pts{display:flex;gap:16px}
+.pts div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.pts b{font-size:20px;color:var(--gold);display:block}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:5px 6px;border-radius:4px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.list li:hover{background:var(--panel2)}
+.list li small{color:var(--muted);white-space:nowrap}
+.tag{font-size:10px;padding:1px 5px;border-radius:3px;border:1px solid currentColor}
+#tip{position:absolute;pointer-events:none;max-width:360px;background:#11161bee;border:1px solid var(--gold-dim);border-radius:6px;padding:8px 10px;display:none;z-index:5;box-shadow:0 4px 18px #0008}
+#tip h3{margin:0 0 4px;font-size:14px;color:var(--gold)}
+#tip .k{color:var(--muted);font-size:11px;margin-bottom:4px}
+#tip .s{color:#b9c6ff;white-space:pre-wrap}
+#tip .fl{color:#a8865a;font-style:italic;margin-top:6px}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted);text-align:center;padding:24px}
+.empty code{color:var(--text)}
+[hidden]{display:none!important}
+.hint{color:var(--muted);font-size:12px}
+.zoom{position:absolute;left:10px;bottom:10px;display:flex;gap:4px}
+#shareBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--gold-dim);border-radius:6px;padding:8px;z-index:6;max-width:calc(100% - 20px)}
+#shareBox span{color:var(--muted);white-space:nowrap}
+#shareBox input{flex:1;min-width:0;width:420px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold-dim);border-radius:6px;padding:8px 12px;z-index:7;max-width:calc(100% - 32px);text-align:center}
+@media (max-width:760px){
+  header{gap:6px;padding:6px 8px}
+  header h1,label.f span{display:none}
+  select{max-width:34vw}
+  input[type=search]{flex:1 1 140px;width:auto}
+  aside{width:calc(100% - 20px);max-height:50%}aside.min{width:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Passive Tree</h1>
+  <label class="f"><span>Patch</span> <select id="treeSel" aria-label="Patch"></select></label>
+  <label class="f"><span>Class</span> <select id="classSel" aria-label="Class"></select></label>
+  <label class="f"><span>Ascendancy</span> <select id="ascSel" aria-label="Ascendancy"></select></label>
+  <input id="search" type="search" placeholder="Search name or stat…">
+  <button id="reset" title="Clear allocated nodes">Reset</button>
+  <button id="share" title="Copy a link to this tree, class, ascendancy and allocated nodes">Share build</button>
+</header>
+<div class="layout">
+  <main id="main">
+    <canvas id="c"></canvas>
+    <div id="tip"></div>
+    <div id="shareBox" hidden><span>Link to this build:</span><input id="shareUrl" readonly><button id="shareClose">Close</button></div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div>
+    <div id="toast" hidden></div>
+    <aside id="panel">
+      <div class="bar" id="panelBar" title="Show / hide details"><span><b id="pMain">0</b> passive</span><span><b id="pAsc">0</b> ascendancy</span><span class="sp"></span><span class="chev" id="chev">▾</span></div>
+      <div class="body">
+        <h2>Allocated notables &amp; keystones</h2>
+        <ul class="list" id="allocList"></ul>
+        <h2 id="srchH" hidden>Search results</h2>
+        <ul class="list" id="srchList"></ul>
+        <p class="hint">Click a node to allocate the shortest path to it (on touch: tap to preview, tap again to allocate). Click an allocated node to remove it. Drag to pan, scroll or pinch to zoom.</p>
+      </div>
+    </aside>
+    <div class="empty" id="empty" hidden>
+      <div>No tree data yet.</div>
+      <div>Check back once the tree has been exported.</div>
+    </div>
+  </main>
+</div>
+
+<script src="data/index.js?v=mxi8t6fb"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {};
+['bg','edge','gold','gold-dim','cyan','green','amber','red','asc','text','muted'].forEach(k => C[k] = css('--' + k));
+
+const TREES = window.PASSIVE_TREES ||= {};
+const ARTS = window.PASSIVE_ART ||= {};
+let A = null;          // art for the current tree: { icons, frames, ic: Image, fr: Image } or null (plain dots)
+const LABELS = (window.PASSIVE_TREE_LABELS || []).slice();
+const V = window.PASSIVE_TREE_VERSION ? '?v=' + window.PASSIVE_TREE_VERSION : '';
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+
+let T = null;          // prepared current tree
+let view = { x: 0, y: 0, s: 0.05 };
+let alloc = new Set(), hover = null, hoverPath = [], searchHits = new Set();
+let cls = null, asc = null;
+
+// ---------- loading ----------
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+async function ensureTree(label) {
+  if (!TREES[label]) { try { await loadScript(`data/${encodeURIComponent(label)}.js${V}`); } catch {} }
+  return TREES[label];
+}
+
+// node art is optional; without it the viewer draws plain dots
+async function loadArt(label) {
+  A = null;
+  if (!ARTS[label]) { try { await loadScript(`data/${encodeURIComponent(label)}.art.js${V}`); } catch {} }
+  const a = ARTS[label]; if (!a) return;
+  const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data/' + src + V; });
+  const [ic, fr] = await Promise.all([img(a.iconsImg), img(a.framesImg)]);
+  if (ic && fr && $('treeSel').value === label) { A = { ...a, ic, fr }; draw(); }
+}
+
+function orbitAngles(per) {
+  const A16 = [0,30,45,60,90,120,135,150,180,210,225,240,270,300,315,330];
+  const A40 = [0,10,20,30,40,45,50,60,70,80,90,100,110,120,130,135,140,150,160,170,180,190,200,210,220,225,230,240,250,260,270,280,290,300,310,315,320,330,340,350];
+  const deg = per === 16 ? A16 : per === 40 ? A40 : Array.from({ length: per }, (_, i) => 360 * i / per);
+  return deg.map(d => d * Math.PI / 180);
+}
+
+function prepare(raw) {
+  const k = raw.constants || {};
+  const radii = k.orbitRadii || [0,82,162,335,493,662,846,251,1080,1322];
+  const per = k.skillsPerOrbit || [1,12,24,24,72,72,72,24,72,144];
+  const angles = k.orbitAnglesByOrbit || per.map(orbitAngles);
+  const groups = raw.groups;
+  const G = id => Array.isArray(groups) ? groups[id - 1] ?? groups[id] : groups[id];
+  const nodes = new Map();
+  for (const [id, n] of Object.entries(raw.nodes)) {
+    if (id === 'root') continue;
+    const g = G(n.group); if (!g) continue;
+    const a = (angles[n.orbit] || [0])[n.orbitIndex] ?? 0;
+    const r = radii[n.orbit] || 0;
+    const node = { ...n, id: +id, x: g.x + Math.sin(a) * r, y: g.y - Math.cos(a) * r, angle: a, gx: g.x, gy: g.y, adj: new Set() };
+    node.text = ((node.name || '') + '\n' + (node.stats || []).join('\n')).toLowerCase();
+    nodes.set(+id, node);
+  }
+  const edges = [];
+  for (const n of nodes.values()) {
+    for (const c of n.connections || (n.out || []).map(id => ({ id: +id, orbit: 0 }))) {
+      const m = nodes.get(+c.id); if (!m || m === n) continue;
+      if (!!n.ascendancyName !== !!m.ascendancyName) continue;
+      if (n.isOnlyImage || m.isOnlyImage) continue;
+      if (n.adj.has(m.id)) continue;
+      n.adj.add(m.id); m.adj.add(n.id);
+      edges.push({ a: n, b: m, orbit: c.orbit || 0 });
+    }
+  }
+  // classes
+  const classes = (raw.classes || []).map(c => ({ name: c.name, ascendancies: (c.ascendancies || []).map(a => a.name || a.id) }));
+  const starts = new Map();
+  for (const n of nodes.values()) for (const c of n.classesStart || []) starts.set(c, n.id);
+  const ascStarts = new Map();
+  for (const n of nodes.values()) if (n.isAscendancyStart) ascStarts.set(n.ascendancyName, n.id);
+  // bounds of the main tree
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of nodes.values()) if (!n.ascendancyName) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+  // ascendancy label positions
+  const ascCentre = new Map();
+  for (const n of nodes.values()) if (n.ascendancyName) {
+    const c = ascCentre.get(n.ascendancyName) || { x: 0, y: 0, k: 0 };
+    c.x += n.x; c.y += n.y; c.k++; c.top = Math.min(c.top ?? Infinity, n.y); ascCentre.set(n.ascendancyName, c);
+  }
+  for (const c of ascCentre.values()) { c.x /= c.k; c.y /= c.k; }
+  return { raw, nodes, edges, radii, classes, starts, ascStarts, ascCentre, bounds: { x0, y0, x1, y1 } };
+}
+
+// ---------- geometry / render ----------
+function resize() {
+  const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+  draw();
+}
+const toScreen = (x, y) => [(x - view.x) * view.s + canvas.width / 2, (y - view.y) * view.s + canvas.height / 2];
+const toWorld = (sx, sy) => [(sx - canvas.width / 2) / view.s + view.x, (sy - canvas.height / 2) / view.s + view.y];
+
+function fit(b) {
+  b ||= T.bounds;
+  const pad = 1.08, w = (b.x1 - b.x0) * pad, h = (b.y1 - b.y0) * pad;
+  view.x = (b.x0 + b.x1) / 2; view.y = (b.y0 + b.y1) / 2;
+  view.s = Math.min(canvas.width / w, canvas.height / h);
+  draw();
+}
+
+const FRAME_SCALE = 0.8;    // world units per frame texture pixel
+const ICON_FRAC = { small: 0.6, notable: 0.62, keystone: 0.6, ascSmall: 0.5, ascLarge: 0.62 };
+function frameKind(n) {
+  if (n.isJewelSocket) return 'jewel';
+  if (n.isAscendancyStart) return 'ascStart';
+  if (n.classesStart) return 'classStart';
+  if (n.ascendancyName) return n.isNotable ? 'ascLarge' : 'ascSmall';
+  if (n.isKeystone) return 'keystone';
+  if (n.isNotable) return 'notable';
+  return 'small';
+}
+function frameRect(kind, state) {
+  return A.frames[kind + (state || '')] || A.frames[kind + 'Normal'] || A.frames[kind];
+}
+function nodeRadius(n) {
+  if (A) { const f = frameRect(n.fk ||= frameKind(n)); if (f) return Math.min(f[4], 240) * FRAME_SCALE * (n.classesStart ? 0.35 : 0.5); }
+  if (n.isKeystone) return 52;
+  if (n.isNotable) return 38;
+  if (n.isJewelSocket) return 34;
+  if (n.isAscendancyStart || n.classesStart) return 44;
+  return 24;
+}
+
+function edgePath(e) {
+  const { a, b } = e;
+  if (e.orbit !== 0 && T.radii[Math.abs(e.orbit)]) {
+    const r = T.radii[Math.abs(e.orbit)];
+    const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+    if (dist < r * 2) {
+      const perp = Math.sqrt(r * r - dist * dist / 4) * (e.orbit > 0 ? 1 : -1);
+      const cx = a.x + dx / 2 + perp * (dy / dist), cy = a.y + dy / 2 - perp * (dx / dist);
+      return { arc: true, cx, cy, r };
+    }
+  } else if (a.group === b.group && a.orbit === b.orbit && a.orbit > 0) {
+    return { arc: true, cx: a.gx, cy: a.gy, r: T.radii[a.orbit] };
+  }
+  return { arc: false };
+}
+
+function strokeEdge(e) {
+  const p = e.path ||= edgePath(e);
+  const [ax, ay] = toScreen(e.a.x, e.a.y), [bx, by] = toScreen(e.b.x, e.b.y);
+  ctx.beginPath();
+  if (p.arc) {
+    const [cx, cy] = toScreen(p.cx, p.cy);
+    const a1 = Math.atan2(ay - cy, ax - cx), a2 = Math.atan2(by - cy, bx - cx);
+    let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    ctx.arc(cx, cy, p.r * view.s, a1, a1 + d, d < 0);
+  } else { ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+  ctx.stroke();
+}
+
+let rafId = 0;
+function draw() { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; render(); }); }
+function render() {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!T) return;
+  const d = devicePixelRatio || 1;
+  const [wx0, wy0] = toWorld(-200, -200), [wx1, wy1] = toWorld(canvas.width + 200, canvas.height + 200);
+  const vis = n => n.x > wx0 && n.x < wx1 && n.y > wy0 && n.y < wy1;
+  const pathSet = new Set(hoverPath);
+  const artOn = A && view.s >= 0.11;
+  if (artOn) for (const id of new Set(T.starts.values())) {
+    const n = T.nodes.get(id), f = A.frames.classStart; if (!n || !f || !vis(n)) continue;
+    const [sx, sy] = toScreen(n.x, n.y), w = f[4] * FRAME_SCALE * view.s, h = f[5] * FRAME_SCALE * view.s;
+    ctx.globalAlpha = n.id === startId() ? 1 : 0.7;
+    ctx.drawImage(A.fr, f[0], f[1], f[2], f[3], sx - w / 2, sy - h / 2, w, h);
+    ctx.globalAlpha = 1;
+  }
+  // edges
+  ctx.lineCap = 'round';
+  const lw = A && view.s >= 0.11 ? Math.max(1.5, 11 * view.s) : Math.max(1, 6 * view.s);
+  for (const pass of [0, 1, 2]) {
+    ctx.strokeStyle = pass === 0 ? C.edge : pass === 1 ? C['gold-dim'] : C.gold;
+    ctx.lineWidth = pass === 0 ? lw : lw * 1.6;
+    for (const e of T.edges) {
+      if (!vis(e.a) && !vis(e.b)) continue;
+      const both = alloc.has(e.a.id) && alloc.has(e.b.id);
+      const onPath = (pathSet.has(e.a.id) || alloc.has(e.a.id)) && (pathSet.has(e.b.id) || alloc.has(e.b.id)) && !both;
+      if (pass === 0 && !both && !onPath) strokeEdge(e);
+      if (pass === 1 && onPath) strokeEdge(e);
+      if (pass === 2 && both) strokeEdge(e);
+    }
+  }
+  // nodes
+  const tiny = view.s < 0.03;
+  // nodes next to the allocation show the "can allocate" frame
+  const frontier = new Set();
+  if (artOn) for (const id of alloc) for (const nb of T.nodes.get(id).adj) if (!alloc.has(nb) && traversable(T.nodes.get(nb))) frontier.add(nb);
+  for (const n of T.nodes.values()) {
+    if (n.isOnlyImage || !vis(n)) continue;
+    const [sx, sy] = toScreen(n.x, n.y);
+    if (artOn && !n.classesStart) {
+      const kind = n.fk ||= frameKind(n);
+      const isAlloc = alloc.has(n.id), can = pathSet.has(n.id) || frontier.has(n.id);
+      const state = isAlloc ? 'Active' : can ? 'Can' : 'Normal';
+      const f = frameRect(kind, state);
+      const ic = ICON_FRAC[kind] && A.icons[n.icon];
+      if (f) {
+        const fw = f[4] * FRAME_SCALE * view.s, fh = f[5] * FRAME_SCALE * view.s;
+        if (ic) {
+          const iw = Math.max(f[4], f[5]) * FRAME_SCALE * view.s * ICON_FRAC[kind];
+          ctx.drawImage(A.ic, ic[0], ic[1], ic[2], ic[3], sx - iw / 2, sy - iw / 2, iw, iw);
+          if (!isAlloc) { ctx.beginPath(); ctx.arc(sx, sy, iw / 2, 0, 2 * Math.PI); ctx.fillStyle = can ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.55)'; ctx.fill(); }
+        }
+        ctx.drawImage(A.fr, f[0], f[1], f[2], f[3], sx - fw / 2, sy - fh / 2, fw, fh);
+        const r = Math.max(fw, fh) / 2;
+        const ring = searchHits.has(n.id) ? C.cyan : null;
+        if (ring) { ctx.beginPath(); ctx.arc(sx, sy, r + Math.max(3, 10 * view.s), 0, 2 * Math.PI); ctx.lineWidth = Math.max(2, 8 * view.s); ctx.strokeStyle = ring; ctx.stroke(); }
+        if (n === hover) { ctx.beginPath(); ctx.arc(sx, sy, r + 2, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+        continue;
+      }
+    }
+    const r = Math.max(tiny ? 1.2 : 2, nodeRadius(n) * view.s);
+    const isAlloc = alloc.has(n.id), onPath = pathSet.has(n.id);
+    ctx.beginPath();
+    if (n.isJewelSocket) { ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r, sy); ctx.closePath(); }
+    else ctx.arc(sx, sy, r, 0, 2 * Math.PI);
+    ctx.fillStyle = isAlloc ? C.gold : onPath ? C['gold-dim'] : n.ascendancyName ? '#3a2f4a' : (n.isKeystone || n.isNotable) ? '#3b3f44' : '#2b3137';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, (n.isKeystone ? 7 : n.isNotable ? 5 : 3) * view.s);
+    ctx.strokeStyle = n.ascendancyName ? C.asc : (n.isKeystone || n.isNotable) ? '#8a7a55' : '#56606a';
+    ctx.stroke();
+    const ring = searchHits.has(n.id) ? C.cyan : null;
+    if (ring) { ctx.beginPath(); ctx.arc(sx, sy, r + Math.max(3, 14 * view.s), 0, 2 * Math.PI); ctx.lineWidth = Math.max(2, 8 * view.s); ctx.strokeStyle = ring; ctx.stroke(); }
+    if (n === hover) { ctx.beginPath(); ctx.arc(sx, sy, r + 3, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  }
+  // labels
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `${Math.round(12 * d)}px system-ui,sans-serif`;
+  for (const [name, c] of T.ascCentre) {
+    const [sx, sy] = toScreen(c.x, c.top);
+    ctx.fillStyle = name === asc ? C.gold : C.asc; ctx.fillText(name, sx, sy - 140 * view.s - 10 * d);
+  }
+  for (const [name, id] of T.starts) {
+    const n = T.nodes.get(id); if (!n) continue;
+    const [sx, sy] = toScreen(n.x, n.y);
+    ctx.fillStyle = name === cls ? C.gold : C.muted;
+    const same = [...T.starts].filter(([, i]) => i === id).map(([k]) => k);
+    const idx = same.indexOf(name);
+    ctx.fillText(name, sx, sy + (idx * 14 + 6) * d + 50 * view.s);
+  }
+  if (view.s > 0.18) {
+    ctx.font = `${Math.round(11 * d)}px system-ui,sans-serif`; ctx.fillStyle = C.text;
+    for (const n of T.nodes.values()) if ((n.isNotable || n.isKeystone) && vis(n)) {
+      const [sx, sy] = toScreen(n.x, n.y); ctx.fillText(n.name || '', sx, sy + nodeRadius(n) * view.s + 9 * d);
+    }
+  }
+}
+
+// ---------- allocation ----------
+const startId = () => cls ? T.starts.get(cls) : null;
+function traversable(n) {
+  if (n.isOnlyImage) return false;
+  if (n.classesStart && n.id !== startId()) return false;
+  if (n.ascendancyName && n.ascendancyName !== asc) return false;
+  return true;
+}
+// "Choose one" options hang off their notable: picking one is free and replaces the previous pick
+const isOpt = n => !!n.isMultipleChoiceOption;
+const optParent = n => [...n.adj].map(id => T.nodes.get(id)).find(m => m.isMultipleChoice);
+function pathTo(target) {
+  if (!cls || !traversable(target) || alloc.has(target.id)) return [];
+  if (isOpt(target)) {
+    const p = optParent(target); if (!p) return [];
+    const base = alloc.has(p.id) ? [] : pathTo(p);
+    return alloc.has(p.id) || base.length ? [target.id, ...base] : [];
+  }
+  const prev = new Map(), q = [];
+  for (const id of alloc) { const n = T.nodes.get(id); if (!!n.ascendancyName === !!target.ascendancyName) { prev.set(id, null); q.push(id); } }
+  if (!q.length) return [];
+  for (let i = 0; i < q.length; i++) {
+    const id = q[i]; if (id === target.id) break;
+    for (const nb of T.nodes.get(id).adj) {
+      if (prev.has(nb)) continue;
+      const m = T.nodes.get(nb); if (!traversable(m) || (isOpt(m) && !alloc.has(nb))) continue;
+      prev.set(nb, id); q.push(nb);
+    }
+  }
+  if (!prev.has(target.id)) return [];
+  const out = []; for (let id = target.id; id !== null && !alloc.has(id); id = prev.get(id)) out.push(id);
+  return out;
+}
+function anchors() { const a = []; if (startId()) a.push(startId()); if (asc && T.ascStarts.get(asc)) a.push(T.ascStarts.get(asc)); return a; }
+function prune() {
+  const keep = new Set(anchors()), q = [...keep];
+  for (let i = 0; i < q.length; i++) for (const nb of T.nodes.get(q[i]).adj) if (alloc.has(nb) && !keep.has(nb)) { keep.add(nb); q.push(nb); }
+  alloc = new Set([...alloc].filter(id => keep.has(id)));
+}
+function resetAlloc() { alloc = new Set(anchors()); }
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2500);
+}
+function clickNode(n) {
+  if (!n) return;
+  if (!cls) { toast('Pick a class first.'); return; }
+  if (n.ascendancyName && n.ascendancyName !== asc) {
+    const own = T.classes.find(c => c.name === cls)?.ascendancies.includes(n.ascendancyName);
+    if (!own) { toast(`${n.ascendancyName} is not a ${cls} ascendancy.`); return; }
+    $('ascSel').value = n.ascendancyName; $('ascSel').onchange();
+  }
+  if (n.classesStart && n.id !== startId()) return;
+  if (alloc.has(n.id)) { if (anchors().includes(n.id)) return; alloc.delete(n.id); prune(); }
+  else {
+    const path = pathTo(n);
+    if (isOpt(n) && path.length) { const p = optParent(n); for (const id of p.adj) if (isOpt(T.nodes.get(id))) alloc.delete(id); }
+    path.forEach(id => alloc.add(id));
+  }
+  hoverPath = []; save(); refreshSide(); draw();
+}
+
+// ---------- side panel ----------
+function refreshSide() {
+  let main = 0, ascP = 0;
+  for (const id of alloc) {
+    const n = T.nodes.get(id); if (anchors().includes(id) || isOpt(n)) continue;
+    if (n.ascendancyName) ascP++; else main++;
+  }
+  $('pMain').textContent = main; $('pAsc').textContent = ascP;
+  const ul = $('allocList'); ul.innerHTML = '';
+  for (const id of alloc) {
+    const n = T.nodes.get(id);
+    if (!(n.isNotable || n.isKeystone || isOpt(n)) || anchors().includes(id)) continue;
+    ul.appendChild(item(n, isOpt(n) ? 'choice' : n.isKeystone ? 'keystone' : n.ascendancyName ? 'ascendancy' : 'notable'));
+  }
+}
+function item(n, note, cl) {
+  const li = document.createElement('li');
+  li.innerHTML = `<span></span><small></small>`;
+  li.firstChild.textContent = n.name || `#${n.id}`; li.lastChild.textContent = note || '';
+  if (cl) li.lastChild.className = 'tag ' + cl;
+  li.onclick = () => {
+    view.x = n.x; view.y = n.y; view.s = Math.max(view.s, 0.3); hover = tapped = n; hoverPath = pathTo(n); draw();
+    if (innerWidth < 760) setPanel(true);
+    const r = canvas.getBoundingClientRect(); showTip(n, r.width / 2, r.height / 2);
+  };
+  return li;
+}
+function runSearch() {
+  if (!T) return;
+  const q = $('search').value.trim().toLowerCase();
+  searchHits = new Set(); const ul = $('srchList'); ul.innerHTML = '';
+  $('srchH').hidden = !q;
+  if (q.length >= 2) {
+    const hits = [...T.nodes.values()].filter(n => !n.isOnlyImage && n.text.includes(q));
+    hits.forEach(n => searchHits.add(n.id));
+    $('srchH').textContent = `Search results (${hits.length})`;
+    hits.filter(n => n.isNotable || n.isKeystone || n.ascendancyName || n.isJewelSocket).slice(0, 200)
+      .forEach(n => ul.appendChild(item(n, n.ascendancyName || (n.isKeystone ? 'keystone' : 'notable'))));
+  }
+  draw();
+}
+
+// ---------- tooltip ----------
+function showTip(n, mx, my) {
+  const tip = $('tip');
+  if (!n) { tip.style.display = 'none'; return; }
+  const kind = n.isKeystone ? 'Keystone' : n.isNotable ? 'Notable' : n.isJewelSocket ? 'Jewel socket' : n.isAscendancyStart ? 'Ascendancy start' : n.classesStart ? 'Class start' : 'Passive';
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  let h = `<h3>${esc(n.name || '#' + n.id)}</h3><div class="k">${kind}${n.ascendancyName ? ' · ' + esc(n.ascendancyName) : ''}</div>`;
+  if (n.stats?.length) h += `<div class="s">${n.stats.map(esc).join('\n')}</div>`;
+  if (n.isMultipleChoice) {
+    const opts = [...n.adj].map(id => T.nodes.get(id)).filter(m => m.isMultipleChoiceOption);
+    if (opts.length) h += `<div class="k" style="margin-top:6px">Choose one:</div>` + opts.map(m => `<div class="s">• <b>${esc(m.name || '')}</b>${m.stats?.length ? ': ' + m.stats.map(esc).join('; ') : ''}</div>`).join('');
+  }
+  if (n.flavourText) h += `<div class="fl">${esc(n.flavourText)}</div>`;
+  const cost = hoverPath.filter(id => !isOpt(T.nodes.get(id))).length;
+  if (hoverPath.length) h += `<div class="k" style="margin-top:6px">${cost ? `${cost} point${cost > 1 ? 's' : ''} to allocate` : 'Free choice'}</div>`;
+  else if (alloc.has(n.id) && !anchors().includes(n.id)) h += `<div class="k" style="margin-top:6px">Allocated · click to remove</div>`;
+  tip.innerHTML = h; tip.style.display = 'block';
+  const r = $('main').getBoundingClientRect();
+  let x = mx + 16, y = my + 16;
+  if (x + tip.offsetWidth > r.width) x = Math.max(4, mx - tip.offsetWidth - 16);
+  if (y + tip.offsetHeight > r.height) y = Math.max(4, r.height - tip.offsetHeight - 4);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function pick(mx, my) {
+  const d = devicePixelRatio || 1;
+  const [wx, wy] = toWorld(mx * d, my * d);
+  let best = null, bd = Infinity;
+  for (const n of T.nodes.values()) {
+    if (n.isOnlyImage) continue;
+    const dist = Math.hypot(n.x - wx, n.y - wy);
+    const lim = Math.max(nodeRadius(n) * 1.3, 10 / view.s);
+    if (dist < lim && dist < bd) { best = n; bd = dist; }
+  }
+  return best;
+}
+
+// ---------- input ----------
+let drag = null, moved = false, tapped = null;
+const pointers = new Map();
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  drag = { x: e.offsetX, y: e.offsetY, vx: view.x, vy: view.y }; moved = false;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!T) return;
+  const d = devicePixelRatio || 1;
+  if (pointers.size === 2 && pointers.has(e.pointerId)) {
+    const [a, b] = [...pointers.values()];
+    const before = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+    const [a2, b2] = [...pointers.values()];
+    const after = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
+    if (before > 0) zoomAt((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, after / before);
+    moved = true; return;
+  }
+  if (drag && pointers.has(e.pointerId)) {
+    const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { moved = true; canvas.classList.add('drag'); }
+    if (moved) { view.x = drag.vx - dx * d / view.s; view.y = drag.vy - dy * d / view.s; draw(); return; }
+  }
+  if (e.pointerType !== 'mouse') return;
+  const n = pick(e.offsetX, e.offsetY);
+  if (n !== hover) { hover = n; hoverPath = n ? pathTo(n) : []; draw(); }
+  showTip(n, e.offsetX, e.offsetY);
+});
+canvas.addEventListener('pointerup', e => {
+  pointers.delete(e.pointerId); canvas.classList.remove('drag');
+  // one finger lifted mid-pinch: keep panning from the remaining finger without a jump
+  if (pointers.size) { const [p] = pointers.values(); drag = { x: p[0], y: p[1], vx: view.x, vy: view.y }; return; }
+  drag = null;
+  if (moved || !T) return;
+  const n = pick(e.offsetX, e.offsetY);
+  if (e.pointerType !== 'mouse') {
+    // touch: first tap previews (tooltip + path), second tap on the same node allocates
+    if (n && n !== tapped) { tapped = hover = n; hoverPath = pathTo(n); showTip(n, e.offsetX, e.offsetY); draw(); return; }
+    tapped = hover = null; hoverPath = []; showTip(null);
+  }
+  clickNode(n);
+  if (e.pointerType === 'mouse' && n) { hoverPath = pathTo(n); showTip(n, e.offsetX, e.offsetY); }
+});
+canvas.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; hover = null; hoverPath = []; showTip(null); draw(); });
+canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; });
+function zoomAt(mx, my, f) {
+  const d = devicePixelRatio || 1;
+  const [wx, wy] = toWorld(mx * d, my * d);
+  view.s = Math.min(2, Math.max(0.01, view.s * f));
+  const [nx, ny] = toWorld(mx * d, my * d);
+  view.x += wx - nx; view.y += wy - ny; draw();
+}
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+$('zin').onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.4);
+$('zout').onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.4);
+$('zfit').onclick = () => fit();
+$('search').addEventListener('input', runSearch);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('shareBox').hidden = true; showTip(null); if (document.activeElement === $('search')) { $('search').value = ''; runSearch(); } }
+  if (e.key === '/' && document.activeElement !== $('search')) { e.preventDefault(); $('search').focus(); }
+});
+$('reset').onclick = () => { resetAlloc(); save(); refreshSide(); draw(); };
+// Opened from disk, links point at the public site so friends can open them.
+const PUBLIC_URL = 'https://kayrim.github.io/poe2-tree-viewer/';
+function shareUrl() { save(); const base = location.protocol === 'file:' ? PUBLIC_URL : location.href.split('#')[0]; return base + location.hash; }
+$('share').onclick = async () => {
+  const url = shareUrl();
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'PoE 2 build', url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  $('shareUrl').value = url; $('shareBox').hidden = false; $('shareUrl').select();
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {}
+  $('share').textContent = ok ? 'Copied!' : 'Share build';
+  setTimeout(() => $('share').textContent = 'Share build', 1500);
+};
+function setPanel(min) { $('panel').classList.toggle('min', min); $('chev').textContent = min ? '▸' : '▾'; store.set('ptv-panel', min ? 'min' : 'open'); }
+$('panelBar').onclick = () => setPanel(!$('panel').classList.contains('min'));
+setPanel(store.get('ptv-panel') ? store.get('ptv-panel') === 'min' : innerWidth < 760);
+$('shareClose').onclick = () => { $('shareBox').hidden = true; };
+
+// ---------- state ----------
+// allocated node ids -> base64url of 16-bit ids (ids are < 65536), about 2.7 characters per node
+function encodeNodes(ids) {
+  const b = new Uint8Array(ids.length * 2);
+  ids.forEach((id, i) => { b[2 * i] = id >> 8; b[2 * i + 1] = id & 255; });
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeNodes(s) {
+  try {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = []; for (let i = 0; i + 1 < bin.length; i += 2) out.push(bin.charCodeAt(i) << 8 | bin.charCodeAt(i + 1));
+    return out;
+  } catch { return []; }
+}
+function savedIds(p) { return p.has('b') ? decodeNodes(p.get('b')) : (p.get('n') || '').split('.').filter(Boolean).map(Number); }
+function save() {
+  if (!T) return;
+  const ids = [...alloc].filter(id => !anchors().includes(id)).sort((a, b) => a - b);
+  const h = new URLSearchParams({ t: $('treeSel').value, c: cls || '', a: asc || '' });
+  if (ids.length) h.set('b', encodeNodes(ids));
+  history.replaceState(null, '', '#' + h);
+  store.set('ptv-state', h.toString());
+}
+function fillClassSel() {
+  const cs = $('classSel'); cs.innerHTML = '<option value="">Class…</option>';
+  for (const c of T.classes) cs.add(new Option(c.name, c.name));
+  cs.value = cls && T.classes.some(c => c.name === cls) ? cls : '';
+  cls = cs.value || null; fillAscSel();
+}
+function fillAscSel() {
+  const as = $('ascSel'); as.innerHTML = '<option value="">Ascendancy…</option>';
+  const c = T.classes.find(c => c.name === cls);
+  for (const a of c?.ascendancies || []) as.add(new Option(a, a));
+  as.value = asc && c?.ascendancies.includes(asc) ? asc : '';
+  asc = as.value || null;
+}
+$('classSel').onchange = () => { $('toast').hidden = true; cls = $('classSel').value || null; asc = null; fillAscSel(); resetAlloc(); save(); refreshSide();
+  const s = startId() && T.nodes.get(startId()); if (s) { view.x = s.x; view.y = s.y; view.s = Math.max(view.s, 0.08); } draw(); };
+$('ascSel').onchange = () => {
+  [...alloc].forEach(id => { if (T.nodes.get(id).ascendancyName) alloc.delete(id); });
+  asc = $('ascSel').value || null; if (asc && T.ascStarts.get(asc)) alloc.add(T.ascStarts.get(asc));
+  save(); refreshSide(); draw();
+};
+
+async function selectTree(label, keepAlloc) {
+  const raw = await ensureTree(label);
+  if (!raw) return;
+  T = prepare(raw);
+  $('empty').hidden = true;
+  A = null; loadArt(label);
+  fillClassSel();
+  if (!keepAlloc) resetAlloc(); else alloc = new Set([...alloc].filter(id => T.nodes.has(id)));
+  fit(); runSearch(); refreshSide();
+}
+$('treeSel').onchange = () => selectTree($('treeSel').value).then(save);
+
+// export label -> patch name
+const patchName = label => label.replace(/-build-\d+$/, '');
+// accept older links that used the full export label
+const resolveLabel = t => !t ? null : LABELS.includes(t) ? t : LABELS.includes(patchName(t)) ? patchName(t) : null;
+function addLabel(label) {
+  if (!LABELS.includes(label)) LABELS.push(label);
+  if (![...$('treeSel').options].some(o => o.value === label)) { const name = patchName(label); $('treeSel').add(new Option(name, label)); }
+}
+
+// ---------- boot ----------
+addEventListener('resize', resize);
+(async function boot() {
+  for (const l of LABELS) addLabel(l);
+  const saved = new URLSearchParams(location.hash.slice(1) || store.get('ptv-state') || '');
+  const label = resolveLabel(saved.get('t')) || LABELS[LABELS.length - 1];
+  const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+  if (!label) { $('empty').hidden = false; draw(); return; }
+  $('treeSel').value = label;
+  cls = saved.get('c') || null; asc = saved.get('a') || null;
+  await selectTree(label);
+  applyIds(savedIds(saved), resolveLabel(saved.get('t')) === label);
+  draw();
+})();
+function applyIds(list, sameTree) {
+  const ids = list.filter(id => T.nodes.has(id));
+  if (!ids.length || !sameTree) return;
+  alloc = new Set([...anchors(), ...ids]); prune(); refreshSide();
+  // frame the shared build
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of alloc) { const n = T.nodes.get(id); if (n.ascendancyName) continue; x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+  if (x1 > x0) fit({ x0: x0 - 600, y0: y0 - 600, x1: x1 + 600, y1: y1 + 600 });
+}
+// a pasted link in an already-open tab
+addEventListener('hashchange', async () => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const label = resolveLabel(p.get('t')); if (!label) return;
+  const cur = new URLSearchParams(store.get('ptv-state') || '');
+  if (cur.toString() === p.toString()) return; // our own save()
+  cls = p.get('c') || null; asc = p.get('a') || null;
+  $('treeSel').value = label; await selectTree(label);
+  applyIds(savedIds(p), true); save(); draw();
+});
+</script>
+</body>
+</html>
